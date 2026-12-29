@@ -8,7 +8,6 @@ import yaml
 from torch.utils.data import DataLoader
 
 from .acdc import ACDCDataset
-from .augmentation import AugmentationPipeline, AugmentedDataset
 from .brats21 import Brats21Dataset
 from .synthetic import Synthetic3DSpec, SyntheticSeg3DDataset
 from .totalseg import TotalSegmentatorDataset
@@ -200,6 +199,14 @@ def create_loaders(cfg: Dict, dist_ctx=None) -> Tuple[DataLoader, DataLoader]:
     # Wrap training dataset with augmentation if configured
     aug_cfg = data_cfg.get("augmentation", {})
     if aug_cfg.get("enabled", False):
+        # src/data/augmentation.py is not part of this repository yet.
+        try:
+            from .augmentation import AugmentationPipeline, AugmentedDataset
+        except ModuleNotFoundError as exc:
+            raise NotImplementedError(
+                "data.augmentation.enabled=true needs src/data/augmentation.py, "
+                "which is not in this repository. Set it to false."
+            ) from exc
         pipeline = AugmentationPipeline(aug_cfg)
         train_ds = AugmentedDataset(train_ds, pipeline)
 
